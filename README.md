@@ -48,10 +48,11 @@ MediaFormatReader -> WebOSNDLVideoDecoder -> NdlVideoPipeline -> libNDL_directme
                         +-> transparent placeholder VideoData (RGBA 0, one shared surface)
 ```
 
-* `WebOSNDLDecoderModule` advertises hardware decoding for codecs NDL can decode
-  (`video/avc` always up to `media.webos.ndl.max-width` x `max-height` (3840x2160
-  by default), `video/hevc` when the TV's media resource calculator reports
-  limits, VP9/AV1 disabled). It stays inert when
+* `WebOSNDLDecoderModule` advertises hardware decoding for codecs NDL can decode:
+  `video/avc` is always supported (limited by the TV's media resource calculator
+  when it reports limits, else by `media.webos.ndl.max-width` x `max-height`,
+  3840x2160 by default), `video/hevc` when the calculator reports limits, VP9/AV1
+  disabled. It stays inert when
   `libNDL_directmedia.so.1` is missing, when the prefs disable it, when
   `HardwareDecoderNotAllowed` is set or after repeated hardware failures, so
   `PDMFactory` falls back to the software decoder.
@@ -181,9 +182,9 @@ transparent area of the window surface has to be confirmed on a device.
   code therefore always runs inside the browser's RDD/content process of the
   running app.
 * `MRCGetMaxVideoResolution` in `libmedia-resource-calculator.so.1` returns 1
-  (not 0) for every codec bit while filling the limits: H.264 1920x1088@60,
-  HEVC 4096x2304@60, bit 4 7680x4320@60. The capability query accepts the limits
-  whenever they are filled.
+  (not 0) while filling the limits: codec 1 (Etc) 1920x1088@60, codec 2 (H.264,
+  `1 << 1`) 4096x2304@60, codec 4 (HEVC, `1 << 2`) 7680x4320@60. The capability
+  query accepts the limits whenever they are filled and plausible.
 * The device helpers used for these checks (probe, library copies) are kept
   outside this repository.
 

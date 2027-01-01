@@ -176,7 +176,8 @@ bool QueryMaxVideoResolution(int video_type, NdlCodecLimits* out) {
   /* webOS 6.3.2 returns 1 instead of 0 while still filling the limits, so the
    * limits count whenever they are plausible. */
   query(codec_bit, &width, &height, &framerate);
-  if (width <= 0 || height <= 0) {
+  if (width <= 0 || height <= 0 || width > 16384 || height > 16384 ||
+      framerate < 0 || framerate > 1000) {
     return false;
   }
   out->width = width;
