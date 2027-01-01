@@ -27,7 +27,7 @@ See "Open points" for what is still unverified.
 | Path | Content |
 |---|---|
 | `src/ndl_abi.h` | NDL DirectMedia ABI (API v2 types, callbacks, prototypes) |
-| `src/ndl_api.{h,cpp}` | `dlopen`/`dlsym` binding, codec mapping, capability query (`libmedia-resource-calculator.so.1`) |
+| `src/ndl_api.{h,cpp}` | `dlopen`/`dlsym` binding, codec mapping, capability query (`libmedia-resource-calculator.so.1`; the TV returns 1 instead of 0 on success, so filled limits are accepted regardless of the return value) |
 | `src/ndl_pipeline.{h,cpp}` | process-wide NDL pipeline state machine: init, load, feed with backpressure, flush, drain, app state, bounded failure handling, safe teardown while callbacks are in flight |
 | `src/annexb.{h,cpp}` | avcC/hvcC parsing, AVCC to Annex-B conversion, access unit splitting, keyframe detection |
 | `src/overlay_channel.{h,cpp}` | rectangle file protocol for the punch-through hole/area |
@@ -166,6 +166,26 @@ For the punch-through, apply
 the rectangle named by `WEBOS_NDL_HOLE` to transparent black and logs rectangle
 changes. Whether the webOS compositor really shows the video plane through a
 transparent area of the window surface has to be confirmed on a device.
+
+## Device notes (measured over SSH on a 2021 LG OLED, webOS 6.3.2)
+
+* `libNDL_directmedia.so.1` exists with the expected API v2 exports; the
+  `NDL_DIRECTMEDIA_DATA_INFO` struct is 48 bytes on the device, matching the
+  8-byte-aligned layout in `src/ndl_abi.h`.
+* `NDL_DirectMediaInit(app_id, cb)` returns 0 even from a plain SSH shell
+  (it internally tries to create an SDL exported window and reports
+  "no video device", which is harmless).
+* `NDL_DirectMediaSetAppState(FOREGROUND)` returns -1 in that context and
+  `NDL_DirectMediaLoad` blocks indefinitely (still blocked after 75 s): NDL needs
+  the process to be a launched foreground webOS app with a window. The pipeline
+  code therefore always runs inside the browser's RDD/content process of the
+  running app.
+* `MRCGetMaxVideoResolution` in `libmedia-resource-calculator.so.1` returns 1
+  (not 0) for every codec bit while filling the limits: H.264 1920x1088@60,
+  HEVC 4096x2304@60, bit 4 7680x4320@60. The capability query accepts the limits
+  whenever they are filled.
+* The device helpers used for these checks (probe, library copies) are kept
+  outside this repository.
 
 ## Open points
 
