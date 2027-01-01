@@ -1,0 +1,6 @@
+# Build output of the host tests and the standalone probe
+tests/build/
+tools/ndl-demo/ndl_demo
+*.o
+*.so
+*.patch.tmp

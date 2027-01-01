@@ -1,0 +1,66 @@
+diff --git a/modules/libpref/init/StaticPrefList.yaml b/modules/libpref/init/StaticPrefList.yaml
+index b42d260..c0baf5d 100755
+--- a/modules/libpref/init/StaticPrefList.yaml
++++ b/modules/libpref/init/StaticPrefList.yaml
+@@ -12441,6 +12441,61 @@
+   mirror: always
+ #endif
+ 
++#ifdef MOZ_WIDGET_GTK
++# WebOS NDL hardware video decoder (dom/media/platforms/webos).
++- name: media.webos.ndl.enabled
++  type: RelaxedAtomicBool
++  value: true
++  mirror: always
++
++- name: media.webos.ndl.force-software
++  type: RelaxedAtomicBool
++  value: false
++  mirror: always
++
++- name: media.webos.ndl.debug
++  type: RelaxedAtomicBool
++  value: false
++  mirror: always
++
++- name: media.webos.ndl.pts-microseconds
++  type: RelaxedAtomicBool
++  value: false
++  mirror: always
++
++# Render queue length at which NDL starts dropping frames; 0 disables the call.
++- name: media.webos.ndl.drop-threshold
++  type: RelaxedAtomicInt32
++  value: 0
++  mirror: always
++
++- name: media.webos.ndl.feed-wait-ms
++  type: RelaxedAtomicInt32
++  value: 2000
++  mirror: always
++
++- name: media.webos.ndl.load-wait-ms
++  type: RelaxedAtomicInt32
++  value: 5000
++  mirror: always
++
++- name: media.webos.ndl.max-width
++  type: RelaxedAtomicInt32
++  value: 3840
++  mirror: always
++
++- name: media.webos.ndl.max-height
++  type: RelaxedAtomicInt32
++  value: 2160
++  mirror: always
++
++# Number of hardware failures after which the module stays inactive.
++- name: media.webos.ndl.failed-count-threshold
++  type: RelaxedAtomicInt32
++  value: 3
++  mirror: always
++#endif
++
+ 
+ - name: media.rdd-ffvpx.enabled
+   type: RelaxedAtomicBool

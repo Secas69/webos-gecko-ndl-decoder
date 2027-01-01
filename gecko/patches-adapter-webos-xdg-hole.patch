@@ -1,0 +1,94 @@
+diff --git a/webos-xdg.c b/webos-xdg.c
+index 334bd87..2d57890 100755
+--- a/webos-xdg.c
++++ b/webos-xdg.c
+@@ -1585,6 +1585,80 @@ static void ov_blit(const struct ov_item *it, int32_t x0, int32_t y0)
+     }
+ }
+ 
++/* Hardware video hole: WEBOS_NDL_HOLE names a small text file holding
++ * "x y w h visible" in window coordinates. After each flat copy the rectangle
++ * is cleared to transparent black (alpha 0) so the compositor shows the video
++ * plane LG NDL draws underneath the flat window. The file is read every
++ * frame, so the rectangle can be moved at runtime; absent or not visible, the
++ * copied frame is left untouched. */
++struct hole_rect {
++    int32_t x, y, w, h;
++    int visible;
++};
++
++static int hole_read(struct hole_rect *r)
++{
++    const char *path = getenv("WEBOS_NDL_HOLE");
++    char line[128];
++    FILE *f;
++    int n, x, y, w, h, vis = 1;
++
++    memset(r, 0, sizeof *r);
++    if (!path || !path[0] || !(f = fopen(path, "r")))
++        return 0;
++    n = fgets(line, sizeof line, f) ? sscanf(line, "%d %d %d %d %d", &x, &y, &w, &h, &vis) : 0;
++    fclose(f);
++    if (n < 4 || w <= 0 || h <= 0 || w > 8192 || h > 8192 ||
++        x < -8192 || x > 8192 || y < -8192 || y > 8192)
++        return 0;
++    r->x = x;
++    r->y = y;
++    r->w = w;
++    r->h = h;
++    r->visible = n >= 5 ? vis != 0 : 1;
++    return 1;
++}
++
++static void hole_fill(uint32_t *dst, int32_t ow, int32_t oh)
++{
++    static int last_got, last_on, last_x, last_y, last_w, last_h;
++    struct hole_rect r;
++    int got = hole_read(&r);
++    int32_t x0, y0, x1, y1, row, col;
++
++    if (got != last_got ||
++        (got && (r.visible != last_on || r.x != last_x || r.y != last_y ||
++                 r.w != last_w || r.h != last_h))) {
++        last_got = got;
++        if (got) {
++            last_on = r.visible;
++            last_x = r.x;
++            last_y = r.y;
++            last_w = r.w;
++            last_h = r.h;
++            log_msg("ndl hole: %d,%d %dx%d %s", r.x, r.y, r.w, r.h,
++                    r.visible ? "visible" : "hidden");
++        } else {
++            last_on = 0;
++            log_msg("ndl hole: off");
++        }
++    }
++    if (!got || !r.visible)
++        return;
++    x0 = r.x < 0 ? 0 : r.x;
++    y0 = r.y < 0 ? 0 : r.y;
++    x1 = r.x + r.w > ow ? ow : r.x + r.w;
++    y1 = r.y + r.h > oh ? oh : r.y + r.h;
++    if (x0 >= x1 || y0 >= y1)
++        return;
++    for (row = y0; row < y1; row++) {
++        uint32_t *d = dst + (size_t)row * (size_t)ow;
++
++        for (col = x0; col < x1; col++)
++            d[col] = 0u;    /* ARGB8888, premultiplied: black, alpha 0 */
++    }
++}
++
+ static void ov_redraw(void)
+ {
+     struct wl_region *region;
+@@ -1678,6 +1752,8 @@ static void ov_redraw(void)
+     }
+     ov_dirty = 0;
+     memcpy(ov_mem[b], ov_canvas, (size_t)ov_w * (size_t)ov_h * 4);
++    if (flat_mode())
++        hole_fill(ov_mem[b], ov_w, ov_h);
+     ov_free[b] = 0;
+     {
+         struct timespec now;

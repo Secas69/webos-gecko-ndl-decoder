@@ -1,0 +1,51 @@
+diff --git a/dom/media/platforms/PDMFactory.cpp b/dom/media/platforms/PDMFactory.cpp
+index 6af74f9..c593a68 100755
+--- a/dom/media/platforms/PDMFactory.cpp
++++ b/dom/media/platforms/PDMFactory.cpp
+@@ -53,6 +53,10 @@
+ #ifdef MOZ_OMX
+ #  include "OmxDecoderModule.h"
+ #endif
++
++#ifdef MOZ_WIDGET_GTK
++#  include "WebOSNDLDecoderModule.h"
++#endif
+ #include <functional>
+ 
+ #include "FFVPXRuntimeLinker.h"
+@@ -560,6 +564,11 @@ void PDMFactory::CreateRddPDMs() {
+   if (StaticPrefs::media_rdd_applemedia_enabled()) {
+     StartupPDM(AppleDecoderModule::Create());
+   }
++#endif
++#ifdef MOZ_WIDGET_GTK
++  if (StaticPrefs::media_webos_ndl_enabled()) {
++    StartupPDM(WebOSNDLDecoderModule::Create());
++  }
+ #endif
+   StartupPDM(FFVPXRuntimeLinker::CreateDecoder());
+ #ifdef MOZ_FFMPEG
+@@ -692,6 +701,11 @@ void PDMFactory::CreateContentPDMs() {
+     if (StaticPrefs::media_omx_enabled()) {
+       StartupPDM(OmxDecoderModule::Create());
+     }
++#endif
++#ifdef MOZ_WIDGET_GTK
++    if (StaticPrefs::media_webos_ndl_enabled()) {
++      StartupPDM(WebOSNDLDecoderModule::Create());
++    }
+ #endif
+     StartupPDM(FFVPXRuntimeLinker::CreateDecoder());
+ #ifdef MOZ_FFMPEG
+@@ -746,6 +760,11 @@ void PDMFactory::CreateDefaultPDMs() {
+   if (StaticPrefs::media_omx_enabled()) {
+     StartupPDM(OmxDecoderModule::Create());
+   }
++#endif
++#ifdef MOZ_WIDGET_GTK
++  if (StaticPrefs::media_webos_ndl_enabled()) {
++    StartupPDM(WebOSNDLDecoderModule::Create());
++  }
+ #endif
+   StartupPDM(FFVPXRuntimeLinker::CreateDecoder());
+ #ifdef MOZ_FFMPEG
